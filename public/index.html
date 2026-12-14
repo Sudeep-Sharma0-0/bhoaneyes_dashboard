@@ -1,0 +1,349 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>BhoanEyes Dashboard</title>
+  <link rel="stylesheet" href="/styles.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <span class="logo">BE</span>
+      <div>
+        <div class="title">BhoanEyes Dashboard</div>
+        <div class="subtitle" id="host-label">testing & diagnostics</div>
+      </div>
+    </div>
+    <div class="topbar-actions">
+      <label class="field inline">
+        <span>Project</span>
+        <select id="project-select"></select>
+      </label>
+      <label class="field inline">
+        <span>Playback</span>
+        <select id="playback-select">
+          <option value="realtime:1">Real-time 1x</option>
+          <option value="realtime:2">Real-time 2x</option>
+          <option value="realtime:4">Real-time 4x</option>
+          <option value="max">Max speed</option>
+        </select>
+      </label>
+      <button id="refresh-btn" class="btn">Refresh</button>
+      <span class="pill" id="health-pill">…</span>
+    </div>
+  </header>
+
+  <nav class="tabs">
+    <button class="tab active" data-view="dashboard">Dashboard</button>
+    <button class="tab" data-view="receiver">Receiver</button>
+    <button class="tab" data-view="edge">Edge</button>
+    <button class="tab" data-view="diagnostics">Diagnostics</button>
+    <button class="tab" data-view="services">Services</button>
+    <button class="tab" data-view="logs">Logs</button>
+    <button class="tab" data-view="settings">Settings</button>
+  </nav>
+
+  <main>
+    <!-- Dashboard ------------------------------------------------------- -->
+    <section id="view-dashboard" class="view active">
+      <div class="grid" id="system-cards"></div>
+      <div class="grid two">
+        <div class="card">
+          <h3>Reachability check</h3>
+          <div class="row">
+            <label class="field"><span>Host</span>
+              <input id="check-host" value="127.0.0.1" />
+            </label>
+            <label class="field"><span>Port</span>
+              <input id="check-port" type="number" value="50051" />
+            </label>
+            <button id="check-btn" class="btn primary">Test</button>
+          </div>
+          <div id="check-result" class="muted">No check yet.</div>
+        </div>
+        <div class="card">
+          <h3>Firewall</h3>
+          <div id="firewall-summary" class="muted">Loading…</div>
+          <div class="row">
+            <label class="field"><span>Port</span>
+              <input id="fw-port" type="number" value="8090" />
+            </label>
+            <label class="field"><span>Zone</span>
+              <input id="fw-zone" value="public" />
+            </label>
+            <button id="fw-btn" class="btn">Plan commands</button>
+          </div>
+          <pre id="fw-plan" class="code hidden"></pre>
+        </div>
+      </div>
+      <div class="card">
+        <h3>Project artifacts</h3>
+        <div id="artifact-table" class="muted">Loading…</div>
+      </div>
+    </section>
+
+    <!-- Receiver -------------------------------------------------------- -->
+    <section id="view-receiver" class="view">
+      <div class="card">
+        <div class="card-head">
+          <h3>Keypoints receiver (gRPC backend)</h3>
+          <span class="pill" id="recv-pill">unknown</span>
+        </div>
+        <div class="row">
+          <label class="field"><span>Host</span>
+            <input id="recv-host" value="0.0.0.0" />
+          </label>
+          <label class="field"><span>Port</span>
+            <input id="recv-port" type="number" value="50051" />
+          </label>
+          <label class="field checkbox">
+            <input id="recv-sign" type="checkbox" checked />
+            <span>Require signature</span>
+          </label>
+          <button id="recv-toggle" class="btn primary">Start</button>
+          <button id="recv-clear" class="btn small">Clear log</button>
+        </div>
+        <p class="muted">
+          Runs automatically with the dashboard. Point the edge at this
+          host:port. Trusted devices are read from every project registry.
+        </p>
+      </div>
+      <div class="grid two">
+        <div class="card">
+          <div class="card-head">
+            <h3>Live skeleton</h3>
+            <span class="muted" id="recv-frame-info"></span>
+          </div>
+          <canvas id="recv-canvas" class="canvas"></canvas>
+        </div>
+        <div class="card">
+          <h3>Stats</h3>
+          <div id="recv-stats" class="grid"></div>
+        </div>
+      </div>
+      <div class="card">
+        <div class="card-head">
+          <h3>Receiver log</h3>
+          <span class="muted" id="recv-trusted"></span>
+        </div>
+        <pre id="recv-log" class="log-view"></pre>
+      </div>
+    </section>
+
+    <!-- Edge ------------------------------------------------------------ -->
+    <section id="view-edge" class="view">
+      <div class="card">
+        <div class="card-head">
+          <h3>Edge control panel</h3>
+          <span class="pill" id="edge-pill">stopped</span>
+        </div>
+        <div class="grid">
+          <label class="field"><span>Mode</span>
+            <select id="edge-mode">
+              <option value="camera">camera + Hailo</option>
+              <option value="replay">keypoint replay</option>
+            </select>
+          </label>
+          <label class="field"><span>Server (receiver/backend)</span>
+            <input id="edge-server" value="127.0.0.1:50051" />
+          </label>
+          <label class="field"><span>Device ID</span>
+            <input id="edge-device" placeholder="uuid from registry" />
+          </label>
+          <label class="field"><span>Private key</span>
+            <input id="edge-key" value="keys/edge.key" />
+          </label>
+          <label class="field"><span>Model (HEF)</span>
+            <input id="edge-model" value="models/yolov8.hef" />
+          </label>
+          <label class="field"><span>Keypoints file (replay)</span>
+            <input id="edge-keypoints" value="keypoints.txt" />
+          </label>
+          <label class="field"><span>Camera</span>
+            <input id="edge-camera" value="/dev/video0" />
+          </label>
+          <label class="field"><span>Width</span>
+            <input id="edge-width" type="number" value="1280" />
+          </label>
+          <label class="field"><span>Height</span>
+            <input id="edge-height" type="number" value="720" />
+          </label>
+          <label class="field"><span>FPS</span>
+            <input id="edge-fps" type="number" value="60" />
+          </label>
+          <label class="field"><span>JPEG</span>
+            <select id="edge-jpeg"><option value="1">yes</option><option value="0">no</option></select>
+          </label>
+          <label class="field"><span>Confidence</span>
+            <input id="edge-confidence" type="number" step="0.01" value="0.25" />
+          </label>
+          <label class="field"><span>NMS</span>
+            <input id="edge-nms" type="number" step="0.01" value="0.45" />
+          </label>
+          <label class="field"><span>Keypoints</span>
+            <input id="edge-kpcount" type="number" value="17" />
+          </label>
+          <label class="field"><span>Batch frames</span>
+            <input id="edge-batchframes" type="number" value="30" />
+          </label>
+          <label class="field"><span>Batch window ms</span>
+            <input id="edge-window" type="number" value="1000" />
+          </label>
+          <label class="field"><span>Target width</span>
+            <input id="edge-tw" type="number" value="1920" />
+          </label>
+          <label class="field"><span>Target height</span>
+            <input id="edge-th" type="number" value="1080" />
+          </label>
+          <label class="field"><span>Max batches (0=∞)</span>
+            <input id="edge-maxbatches" type="number" value="0" />
+          </label>
+        </div>
+        <div class="row">
+          <button id="edge-start" class="btn primary">Start edge</button>
+          <button id="edge-stop" class="btn danger">Stop edge</button>
+          <button id="edge-refresh" class="btn">Refresh diagnostics</button>
+          <button id="edge-copy" class="btn small">Copy command</button>
+        </div>
+        <pre id="edge-command" class="code"></pre>
+      </div>
+
+      <div class="grid two">
+        <div class="card">
+          <h3>Edge diagnostics</h3>
+          <div id="edge-diagnostics" class="table-wrap">Loading…</div>
+        </div>
+        <div class="card">
+          <div class="card-head">
+            <h3>Live keypoints</h3>
+            <span class="muted" id="edge-frame-info"></span>
+          </div>
+          <canvas id="edge-canvas" class="canvas"></canvas>
+          <p class="muted">
+            Starting the edge auto-starts the receiver first when the server is
+            a local address on the receiver port. The live feed below comes from
+            the receiver.
+          </p>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-head">
+          <h3>Edge log</h3>
+          <span class="muted" id="edge-log-hint"></span>
+        </div>
+        <pre id="edge-log" class="log-view"></pre>
+      </div>
+    </section>
+
+    <!-- Diagnostics ----------------------------------------------------- -->
+    <section id="view-diagnostics" class="view">
+      <div class="card">
+        <div class="card-head">
+          <h3>Listening ports</h3>
+          <span class="muted" id="listeners-source"></span>
+        </div>
+        <div id="listeners-table" class="table-wrap"></div>
+      </div>
+      <div class="grid two">
+        <div class="card">
+          <h3>Tools</h3>
+          <div id="tools-table" class="table-wrap"></div>
+        </div>
+        <div class="card">
+          <h3>Network interfaces</h3>
+          <div id="network-table" class="table-wrap"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Services -------------------------------------------------------- -->
+    <section id="view-services" class="view">
+      <div class="card">
+        <div class="card-head">
+          <h3>Configured services</h3>
+          <span class="muted" id="svc-hint"></span>
+        </div>
+        <div id="services-list" class="muted">Loading…</div>
+      </div>
+    </section>
+
+    <!-- Logs ------------------------------------------------------------ -->
+    <section id="view-logs" class="view">
+      <div class="grid two-logs">
+        <div class="card">
+          <div class="card-head">
+            <h3>Log files</h3>
+            <button id="logs-refresh" class="btn small">Reload</button>
+          </div>
+          <div id="logs-list" class="list"></div>
+        </div>
+        <div class="card">
+          <div class="card-head">
+            <h3 id="log-title">No file selected</h3>
+            <div class="row">
+              <button id="log-live" class="btn small">Live: off</button>
+              <button id="log-reload" class="btn small">Reload</button>
+            </div>
+          </div>
+          <pre id="log-view" class="log-view"></pre>
+        </div>
+      </div>
+    </section>
+
+    <!-- Settings -------------------------------------------------------- -->
+    <section id="view-settings" class="view">
+      <div class="grid two">
+        <div class="card">
+          <h3>Add device to registry</h3>
+          <p class="muted" id="registry-path"></p>
+          <label class="field"><span>Device ID (UUID)</span>
+            <input id="reg-device" placeholder="xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx" />
+          </label>
+          <label class="field"><span>Public key (64 hex)</span>
+            <input id="reg-key" placeholder="ed25519 public key hex" />
+          </label>
+          <div class="row">
+            <button id="reg-add" class="btn primary">Add / update</button>
+            <button id="keygen-btn" class="btn">Generate new keypair</button>
+          </div>
+          <p id="reg-message" class="muted"></p>
+          <div id="registry-list" class="table-wrap"></div>
+        </div>
+        <div class="card">
+          <h3>Dashboard settings</h3>
+          <label class="field"><span>Listen port</span>
+            <input id="cfg-port" type="number" />
+          </label>
+          <label class="field"><span>Listen host</span>
+            <input id="cfg-host" />
+          </label>
+          <label class="field checkbox">
+            <input id="cfg-allowrun" type="checkbox" />
+            <span>Allow starting/stopping services</span>
+          </label>
+          <label class="field"><span>Receiver host</span>
+            <input id="cfg-recv-host" />
+          </label>
+          <label class="field"><span>Receiver port</span>
+            <input id="cfg-recv-port" type="number" />
+          </label>
+          <label class="field checkbox">
+            <input id="cfg-recv-enabled" type="checkbox" />
+            <span>Start receiver automatically on dashboard boot</span>
+          </label>
+          <button id="cfg-save" class="btn primary">Save</button>
+          <button id="cfg-discover" class="btn">Discover projects</button>
+          <p class="muted">Changing the port requires a restart of the dashboard.</p>
+          <p class="muted">Discover re-scans the dashboard's parent directory for project folders.</p>
+          <p id="cfg-message" class="muted"></p>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <div id="toast" class="toast hidden"></div>
+  <script src="/app.js"></script>
+</body>
+</html>
